@@ -23,3 +23,17 @@ jobs:
     with:
       job-name: Publish
       workflow-parts-version: 3383097f9def1240f0da277934cd3b8af5e88a9b
+
+  publish-github:
+    name: "Publish on GitHub Packages"
+    permissions:
+      contents: read
+      packages: write
+    uses: devpro/github-workflow-parts/.github/workflows/reusable-npm-publication.yml@3383097f9def1240f0da277934cd3b8af5e88a9b
+    with:
+      job-name: Publish on GitHub Packages
+      workflow-parts-version: 3383097f9def1240f0da277934cd3b8af5e88a9b
+      # GitHub Packages takes only the scope of the owner of the repository, so the name changes here only.
+      build-command: npm pkg set name=@devpro/neatmd
+      registry-url: https://npm.pkg.github.com
+      scope: "@devpro"
