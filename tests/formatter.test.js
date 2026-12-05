@@ -236,6 +236,16 @@ test('sizes the separator of an open-ended last column on its longest value', ()
   assert.equal(formatMarkdown(input, 240), expected);
 });
 
+test('keeps the last separator cell of an aligned table as written', () => {
+  // the length of an open-ended last column is free, so a table changes only when a row of it changes
+  for (const table of ['Key | Value\n----|---\na   | a much longer value\n', '| Key | Value               |\n|-----|----|\n| a   | a much longer value |\n']) {
+    assert.equal(formatMarkdown(table, 240), table);
+  }
+
+  // a row that is not aligned rewrites the whole table, its last separator cell included
+  assert.equal(formatMarkdown('Key | Value\n----|---\na | a much longer value\n', 240), 'Key | Value\n----|--------------------\na   | a much longer value\n');
+});
+
 test('stops a table at the first line that opens another block', () => {
   const table = 'Key | Value\n----|------\na   | b\n';
 
