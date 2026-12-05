@@ -446,8 +446,9 @@ function mapProtectedPositions(text) {
     for (let i = 0; i < text.length; i++) {
       if (text[i] !== quote || positions[i] === 1 || text[i - 1] === '\\') continue;
 
-      // skips apostrophes sitting inside a word
-      if (quote === "'" && /[a-zA-Z0-9]/.test(text[i - 1] || '') && /[a-zA-Z0-9]/.test(text[i + 1] || '')) continue;
+      // skips an apostrophe inside a word, or after inline code as in "`x`'s", which would otherwise pair with a later one as a quote
+      const afterWord = /[a-zA-Z0-9]/.test(text[i - 1] || '') || (text[i - 1] === '`' && positions[i - 1] === 1);
+      if (quote === "'" && afterWord && /[a-zA-Z0-9]/.test(text[i + 1] || '')) continue;
 
       found.push(i);
     }

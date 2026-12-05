@@ -107,6 +107,40 @@ test('only protects text held between a matching pair of quotes', () => {
   );
 });
 
+test('reads an apostrophe inside a word or after inline code as part of the word, not as a quote', () => {
+  const input = [
+    '- Item:',
+    '',
+    "  > Sonar's `S5443` still flags `RUN_DIR`'s definition itself, since the rule pattern-matches the `/tmp` literal with no visibility into `ensureRunDir()` downstream;"
+      + " now excluded in `sonar-project.properties` with this history, the same shape as `agent-inject.ts`'s entry.",
+    ''
+  ].join('\n');
+  const expected = [
+    '- Item:',
+    '',
+    "  > Sonar's `S5443` still flags `RUN_DIR`'s definition itself, since the rule pattern-matches the `/tmp` literal with no visibility into `ensureRunDir()` downstream;",
+    "  > now excluded in `sonar-project.properties` with this history, the same shape as `agent-inject.ts`'s entry.",
+    ''
+  ].join('\n');
+  assert.equal(formatMarkdown(input, 240), expected);
+
+  // a possessive after inline code and a contraction each pair with a later apostrophe if read as quotes
+  assert.equal(
+    formatMarkdown("Read `x`'s value first. This still starts a line, and `y`'s does too.\n", 240),
+    "Read `x`'s value first.\nThis still starts a line, and `y`'s does too.\n"
+  );
+  assert.equal(
+    formatMarkdown("It doesn't stop here. This still starts a line, and it isn't the last.\n", 240),
+    "It doesn't stop here.\nThis still starts a line, and it isn't the last.\n"
+  );
+
+  // a real single-quoted phrase still holds its boundaries
+  const quoted = "Some words lead up to the quote 'first part; second part of the quoted phrase' and the line goes on after it.\n";
+  for (const line of formatMarkdown(quoted, 60).split('\n')) {
+    assert.ok(!line.endsWith('first part;'), `break inside the quotes: ${line}`);
+  }
+});
+
 test('splits a line holding thousands of sentences in reasonable time', () => {
   // the quote state used to be rebuilt from the start of the line for every candidate split
   const input = 'Aa bb. '.repeat(20000).trim() + '\n';
