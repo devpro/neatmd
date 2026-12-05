@@ -141,6 +141,17 @@ test('reads an apostrophe inside a word or after inline code as part of the word
   }
 });
 
+test('never breaks a line inside a short aside opened by a clause word', () => {
+  const input = '> See "Cleared 2026-08-31" below for what those were, including one that was not noise:'
+    + " `S5443` on `vm-manager.ts`'s `RUN_DIR` came back on the same line the entry below already describes as fixed,"
+    + ' and turned out to be pointing at a real, if narrow, second gap in that same fix.\n';
+  const expected = '> See "Cleared 2026-08-31" below for what those were, including one that was not noise:'
+    + " `S5443` on `vm-manager.ts`'s `RUN_DIR` came back on the same line the entry below already describes as fixed,\n"
+    + '> and turned out to be pointing at a real, if narrow, second gap in that same fix.\n';
+
+  assert.equal(formatMarkdown(input, 240), expected);
+});
+
 test('splits a line holding thousands of sentences in reasonable time', () => {
   // the quote state used to be rebuilt from the start of the line for every candidate split
   const input = 'Aa bb. '.repeat(20000).trim() + '\n';
