@@ -107,6 +107,51 @@ test('only protects text held between a matching pair of quotes', () => {
   );
 });
 
+test('reads an apostrophe inside a word or after inline code as part of the word, not as a quote', () => {
+  const input = [
+    '- Item:',
+    '',
+    "  > Sonar's `S5443` still flags `RUN_DIR`'s definition itself, since the rule pattern-matches the `/tmp` literal with no visibility into `ensureRunDir()` downstream;"
+      + " now excluded in `sonar-project.properties` with this history, the same shape as `agent-inject.ts`'s entry.",
+    ''
+  ].join('\n');
+  const expected = [
+    '- Item:',
+    '',
+    "  > Sonar's `S5443` still flags `RUN_DIR`'s definition itself, since the rule pattern-matches the `/tmp` literal with no visibility into `ensureRunDir()` downstream;",
+    "  > now excluded in `sonar-project.properties` with this history, the same shape as `agent-inject.ts`'s entry.",
+    ''
+  ].join('\n');
+  assert.equal(formatMarkdown(input, 240), expected);
+
+  // a possessive after inline code and a contraction each pair with a later apostrophe if read as quotes
+  assert.equal(
+    formatMarkdown("Read `x`'s value first. This still starts a line, and `y`'s does too.\n", 240),
+    "Read `x`'s value first.\nThis still starts a line, and `y`'s does too.\n"
+  );
+  assert.equal(
+    formatMarkdown("It doesn't stop here. This still starts a line, and it isn't the last.\n", 240),
+    "It doesn't stop here.\nThis still starts a line, and it isn't the last.\n"
+  );
+
+  // a real single-quoted phrase still holds its boundaries
+  const quoted = "Some words lead up to the quote 'first part; second part of the quoted phrase' and the line goes on after it.\n";
+  for (const line of formatMarkdown(quoted, 60).split('\n')) {
+    assert.ok(!line.endsWith('first part;'), `break inside the quotes: ${line}`);
+  }
+});
+
+test('never breaks a line inside a short aside opened by a clause word', () => {
+  const input = '> See "Cleared 2026-08-31" below for what those were, including one that was not noise:'
+    + " `S5443` on `vm-manager.ts`'s `RUN_DIR` came back on the same line the entry below already describes as fixed,"
+    + ' and turned out to be pointing at a real, if narrow, second gap in that same fix.\n';
+  const expected = '> See "Cleared 2026-08-31" below for what those were, including one that was not noise:'
+    + " `S5443` on `vm-manager.ts`'s `RUN_DIR` came back on the same line the entry below already describes as fixed,\n"
+    + '> and turned out to be pointing at a real, if narrow, second gap in that same fix.\n';
+
+  assert.equal(formatMarkdown(input, 240), expected);
+});
+
 test('splits a line holding thousands of sentences in reasonable time', () => {
   // the quote state used to be rebuilt from the start of the line for every candidate split
   const input = 'Aa bb. '.repeat(20000).trim() + '\n';
@@ -189,6 +234,16 @@ test('sizes the separator of an open-ended last column on its longest value', ()
   const expected = 'Key | Value\n----|--------------------\na   | a much longer value\n';
 
   assert.equal(formatMarkdown(input, 240), expected);
+});
+
+test('keeps the last separator cell of an aligned table as written', () => {
+  // the length of an open-ended last column is free, so a table changes only when a row of it changes
+  for (const table of ['Key | Value\n----|---\na   | a much longer value\n', '| Key | Value               |\n|-----|----|\n| a   | a much longer value |\n']) {
+    assert.equal(formatMarkdown(table, 240), table);
+  }
+
+  // a row that is not aligned rewrites the whole table, its last separator cell included
+  assert.equal(formatMarkdown('Key | Value\n----|---\na | a much longer value\n', 240), 'Key | Value\n----|--------------------\na   | a much longer value\n');
 });
 
 test('stops a table at the first line that opens another block', () => {

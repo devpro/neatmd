@@ -1,62 +1,72 @@
 # neatmd: agent context
 
-Guidance for working in this repository.
+A formatter for Markdown files and for long comments in source files.
+
+Target platform is Linux, including WSL2, and `bash`.
 
 ## Working rules
 
-- Do the work directly, in the foreground.
-  No subagents, forks or background tasks unless one is absolutely needed, and ask first even then.
-- Preserve existing comments and formatting when editing a file.
-- Commit only when asked.
-- Linters are never imitated by hand either: no rewrapping a paragraph so a tool would be quieter.
-  The repository owner runs them and decides about every finding.
+- **Every command runs in the foreground, and the agent waits for it.**
+  No background command, no subagent, no fork, no parallel task, even for a long command, research or a read-only investigation.
+- **The machine is left as it was found, apart from the intended changes.**
+  What a check creates, a container, a process, a worktree, a scratch file, is removed whether it passes or fails.
+- Linters are never run by an agent, and never imitated by hand: no `markdownlint`, no `yamllint`, no rewrapping a paragraph so a tool is quieter.
+  The pipeline runs them, and the owner decides about every finding.
   Test commands are not linters.
+- `neatmd` is a formatter, not a linter.
+  This repository is neatmd: `node bin/cli.js --check <files>` runs on every changed Markdown file,
+  and each change it proposes is read before it is kept, or reported as a neatmd issue and fixed here.
+- Preserve existing comments and formatting when editing a file.
+- If installed, the IstarCI daemon runs the pipeline on every commit by itself, so an agent never starts a run.
+  `istarci wait` waits for the run of `HEAD` and prints the log of each job that failed, and the `pre-push` hook gates a push on it.
+- Test before code when applicable: a regression test is seen failing for the stated reason before the fix.
+- Commit only when asked, and **never push**.
+  A commit goes on the current branch, and a feature branch is created only when a commit is asked for and the checkout is on `main`.
+  A commit never names the agent (Claude, for example), so it has no `Co-Authored-By` line for it.
+  Its first line is short and sums up the change, then an empty line, then the details.
+- Shell scripts are `snake_case` and committed with the executable bit (`git update-index --chmod=+x`).
+- Headers stay: short documentation still has sections.
+- Documentation is as short as possible.
+
+## Hard rules
+
+- **A third-party container image is never run on this workstation.**
+  No `docker run` and no `docker pull` of an image not published by Docker or by GitHub, scanners, linters and helper images included.
+  A tool is installed as a local binary, and a tool with no local install path is left unwired and reported, never run from an image as a workaround.
+  It covers `semgrep/semgrep`, `bearer/bearer` and `pipelinecomponents/yamllint`, and a tool left unwired is recorded in `docs/backlog.md`.
+  The images the repository already names, in `.istarci.yml`, a compose file or a task, were chosen by the owner and are the only exception.
+- **Only GitHub Actions published by `github` or `docker` are used in workflows.**
+  The reusable workflows and actions of `devpro/github-workflow-parts` are also allowed.
+- **A tool is downloaded from its official release, and its SHA256 checksum is verified.**
+  This holds for a workflow, a pipeline, a script and a Dockerfile, for every tool that no package manager of the runner or the image provides.
+  An action outside the catalog becomes such an explicit download.
+- **The tooling is bash and Node.js only.**
+  A helper or a script is never written in Python.
 
 ## Writing style
 
-These rules apply to Markdown, code comments, commit messages, and any prose in scripts.
+Applies to Markdown, code comments, commit messages, command output, input descriptions, error messages and prose in scripts.
 
-**A comment says why, not what, and the why is timeless.**
-The code says what it does.
-A comment records only what cannot be read off it: the failure it prevents, the constraint that made the obvious shape wrong, the alternative rejected and why.
-It is written as if it had always been so.
-Never "used to", never "this replaced", never the story of the session that produced it: a comment is not a conversation log.
-The same rule decides what goes into this file: a decision and its reason, in one or two lines, never a walkthrough of the code.
-
-**One thought per line.**
-Every sentence starts on its own line.
-A long sentence breaks at a clause boundary, never mid-clause and never to fit a width.
-There is no maximum line length: screens are wide, and the 80 character convention is not used here.
-Wrapping is handled by the editor, not by hard newlines.
-
-**Never use the em dash (`—`) or the en dash (`–`).**
-Use a colon when introducing an explanation, a comma when joining clauses, or a full stop and a new sentence.
-This applies to prose, code comments, table cells, and error message strings.
-
-**Conventions are the repository's, never a person's preference.**
-A report states what the repository does, not what the reader asked for.
-
-**Never use the second person.**
-No "you", no "your", not even in placeholders such as `<your-token>`, which should read `<token>`.
-The documentation describes the repository, it does not address a reader.
-Write "the working tree", not "your working tree".
-Write "a contribution is planned", not "are you willing to contribute".
-
-**Other conventions.**
-Use `ini` as the fence language for `.properties` blocks, never `properties`.
-Prefer `>` over `→` when describing UI navigation, for example **Project Settings > Quality Gate**.
+- **Natural, simple English, in the style of ASD-STE100.**
+  Short sentences in the active voice, with common words.
+- **A comment says why, not what, and the why is timeless.**
+  The code says what it does.
+  A comment records only what cannot be read off it: the failure it prevents, the constraint that made the obvious shape wrong, the alternative rejected and why.
+  Never "used to", never "this replaced": a comment is not a conversation log.
+- **A code comment starts with a verb and lower case, without a full stop when it is a single sentence.**
+  "sets X for Y", "uses X, because Y", "does X, so that Y".
+  Not "Read by X as Y, the Z being W".
+- **One thought per line.**
+  Every sentence starts on its own line, and a long one breaks at a clause boundary (after a comma, before "and" or "so"), never mid-clause.
+  Lines follow `.editorconfig`: at most 180 characters, and 240 in Markdown.
+- **No em dash, no en dash, nor a spaced hyphen standing in for one.**
+  A colon, a comma, or a full stop.
+- **No second person.**
+  "The working tree", not "your working tree"; `<token>`, not `<your-token>`.
+- Conventions are the repository's: a report states what the repository does, not what the reader asked for.
+- `ini` is the fence language for `.properties` blocks, and `>` marks UI navigation, for example **Settings > General**.
 
 ## Repository conventions
-
-Shell scripts are named in `snake_case`, which is the standard for bash.
-`sonar_bootstrap.sh`, not `sonar-bootstrap.sh`.
-
-Scripts must be committed with the executable bit set.
-A script committed as `100644` fails on a fresh clone even though it works locally:
-
-```bash
-git update-index --chmod=+x path/to/script.sh
-```
 
 The root `README.md` stays as short as possible.
 Shared content lives in `docs/` and is linked, never copied.
@@ -66,27 +76,3 @@ Comment splitting for source files lives in `src/comments.js`, and is documented
 It changes line breaks inside comments and nothing else, so a change there keeps the `tests/comments.test.js` cases that prove code and strings are untouched.
 
 Target platform is Linux, including WSL2, and `bash`.
-
-## Hard rules
-
-**Never run a third party container image on this workstation.**
-No `docker run` and no `docker pull` of any image not published by Docker or by GitHub.
-This covers scanners, linters and helper images alike, including `semgrep/semgrep`, `bearer/bearer` and `pipelinecomponents/yamllint`.
-Security scanners are invoked as locally installed binaries, and the required binary is installed rather than containerised.
-When a tool has no local install path, it is left unwired and recorded in `docs/backlog.md`, never run from an image as a workaround.
-
-**Never run linters.**
-No `markdownlint`, no `yamllint`, no formatter, no `npx` invocation of any of them.
-Linting is run by the repository owner, outside of agent sessions.
-Write to the conventions in this file and leave verification to the owner.
-
-**Only GitHub Actions published by `github` or `docker` are allowed in workflows.**
-Reusable actions owned by this account, in `../github-workflow-parts`, are also allowed.
-Anything else is replaced by an explicit command that downloads the official release binary and verifies its SHA256 checksum.
-`actions/checkout` and `actions/setup-node` are fine, `arduino/setup-task` is not.
-
-**The harness is Node.js and bash only.**
-Python scripts or code is not allowed.
-
-**Test before code when applicable.**
-Test driven development must be the default behavior when implementating a code change.

@@ -90,8 +90,8 @@ test('reports a long heading, and neither front matter, code, link lines nor an 
 
 const diffs = {
   'a separator shorter than its widest cell': [
-    'Name   | Does\n-------|---\nsecond | pipes\n',
-    '@@ -1,3 +1,3 @@\n Name   | Does\n--------|---\n+-------|------\n second | pipes\n'
+    'Name   | Does\n----|---\nsecond | pipes\n',
+    '@@ -1,3 +1,3 @@\n Name   | Does\n-----|---\n+-------|------\n second | pipes\n'
   ],
   'extra padding': [
     'Name     | Does\n-------|------\nsecond | pipes\n',
@@ -121,6 +121,14 @@ for (const [title, [content, hunk]] of Object.entries(diffs)) {
     assert.equal(result.stdout, `✖ Needs formatting: doc.md\n--- doc.md\toriginal\n+++ doc.md\tformatted\n${hunk}`);
   });
 }
+
+test('--check leaves an aligned table alone, whatever the length of its last separator cell', () => {
+  for (const last of ['---', '------', '-'.repeat(300)]) {
+    const result = check({ 'doc.md': `Name   | Does\n-------|${last}\nsecond | pipes\n` });
+    assert.equal(result.status, 0);
+    assert.doesNotMatch(result.stdout, /Needs formatting/);
+  }
+});
 
 test('--check shows distant changes in separate hunks with their line numbers', () => {
   const lines = Array.from({ length: 30 }, (_, i) => `line ${i + 1}`);

@@ -12,11 +12,12 @@ Each file that needs formatting is followed by the unified diff of the change, s
 +++ docs/commands.md	formatted
 @@ -1,3 +1,3 @@
  Name   | Does
---------|---
+-----|---
 +-------|------
  second | pipes
 ```
 
+An aligned table is left alone, whatever the length of its last separator cell, which is sized only when a row of the table is rewritten.
 A Markdown file with CRLF line endings is named as such, and its diff only shows the lines whose text changes.
 
 ## Lines over the limit

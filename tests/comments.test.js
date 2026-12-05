@@ -219,3 +219,15 @@ test('splits a comment holding thousands of abbreviations in reasonable time', (
   assert.equal(split, 1);
   assert.ok(elapsed < 2000, `splitting took ${elapsed} ms`);
 });
+
+test('reads a clause word opening a short aside closed by a comma as no boundary', () => {
+  const clauseWords = text => breakCandidates(text).filter(candidate => candidate.rank === 2).map(candidate => text.slice(candidate.at).split(' ')[0]);
+
+  // an aside of one and of two words sits inside its phrase
+  assert.deepEqual(clauseWords('It runs, then, on every file of the tree.'), []);
+  assert.deepEqual(clauseWords('It points at a real, if narrow, second gap.'), []);
+
+  // a clause running several words before the next comma, or to the end of the sentence, is still a boundary
+  assert.deepEqual(clauseWords('It runs on every commit, so the check sees each file that changed, and the owner reads it.'), ['so', 'and']);
+  assert.deepEqual(clauseWords('It runs on every commit, and in order.'), ['and']);
+});

@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/devpro/neatmd/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/devpro/neatmd/actions/workflows/ci.yml)
 [![PKG](https://github.com/devpro/neatmd/actions/workflows/pkg.yml/badge.svg?branch=main)](https://github.com/devpro/neatmd/actions/workflows/pkg.yml)
+[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=devpro_neatmd&metric=alert_status)](https://sonarcloud.io/dashboard?id=devpro_neatmd)
 [![npm version](https://img.shields.io/npm/v/neatmd.svg)](https://www.npmjs.com/package/neatmd)
 [![license](https://img.shields.io/npm/l/neatmd.svg)](LICENSE)
 
@@ -65,8 +66,8 @@ jobs:
   format-check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
         with:
           node-version: 24
       - run: npx neatmd --check .

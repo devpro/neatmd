@@ -40,6 +40,10 @@ export function defaultCommentLength() {
 const INLINE_TAG = new RegExp(`^<(/?)(${INLINE_TAGS.join('|')})[ >]`);
 const CLAUSE_START = new RegExp(String.raw`^, (${CLAUSE_WORDS})\b`);
 
+// matches an aside of three words at most that the next comma closes, such as ", if narrow,", whose opening comma sits inside its phrase
+// a lower rank for some clause words alone was rejected, since "as", "or" and "not" open such an aside as often as "if"
+const SHORT_ASIDE = new RegExp(String.raw`^, (?:${CLAUSE_WORDS})(?: [^\s,;:.!?]+){0,2},`);
+
 // finds where a comment line may be broken, ranked from the most natural break to the least
 // a plain space is a candidate only when asked for, as the last resort of a text with no other boundary
 // a boundary inside parentheses is one only when asked for, for a line held by a parenthesis from start to end
@@ -105,6 +109,7 @@ function boundaryAt(text, i, words) {
     case ':':
       return i > 10 && !isKeyColon(text, i) ? { at: i + 2, rank: 2 } : null;
     case ',':
+      if (SHORT_ASIDE.test(text.slice(i, i + 80))) return null;
       return { at: i + 2, rank: CLAUSE_START.test(text.slice(i)) ? 2 : 3 };
     default:
       return null;

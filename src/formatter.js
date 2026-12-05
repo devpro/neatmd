@@ -384,18 +384,28 @@ function formatTable(tableLines) {
     });
   });
 
-  return parsedRows.map((row, rowIndex) => {
+  const formatRow = (row, rowIndex, keepLastSeparatorCell = false) => {
     const formatCell = rowIndex === 1 ? formatSeparatorCell : formatTextCell;
-    const formattedCells = colWidths.map((width, colIndex) => formatCell(row.cells[colIndex] || '', width, {
-      opensRow: colIndex === 0 && !row.hasLeadingPipe,
-      endsRow: colIndex === colCount - 1 && !row.hasTrailingPipe
-    }));
+    const formattedCells = colWidths.map((width, colIndex) => {
+      if (keepLastSeparatorCell && colIndex === colCount - 1 && row.cells[colIndex]) return row.cells[colIndex];
+      return formatCell(row.cells[colIndex] || '', width, {
+        opensRow: colIndex === 0 && !row.hasLeadingPipe,
+        endsRow: colIndex === colCount - 1 && !row.hasTrailingPipe
+      });
+    });
 
     let res = formattedCells.join('|');
     if (row.hasLeadingPipe) res = '|' + res;
     if (row.hasTrailingPipe) res = res + '|';
     return (indent + res).trimEnd();
-  });
+  };
+
+  // the last separator cell of an aligned table stays as written, since markdownlint accepts any length there
+  // so --check reports a table only when a row of it needs formatting, and a long last column does not push the separator past the limit
+  const asWritten = parsedRows.map((row, rowIndex) => formatRow(row, rowIndex, rowIndex === 1));
+  if (asWritten.every((line, rowIndex) => line === tableLines[rowIndex])) return tableLines;
+
+  return parsedRows.map((row, rowIndex) => formatRow(row, rowIndex));
 }
 
 function formatSeparatorCell(cell, width, { opensRow, endsRow }) {
@@ -446,8 +456,9 @@ function mapProtectedPositions(text) {
     for (let i = 0; i < text.length; i++) {
       if (text[i] !== quote || positions[i] === 1 || text[i - 1] === '\\') continue;
 
-      // skips apostrophes sitting inside a word
-      if (quote === "'" && /[a-zA-Z0-9]/.test(text[i - 1] || '') && /[a-zA-Z0-9]/.test(text[i + 1] || '')) continue;
+      // skips an apostrophe inside a word, or after inline code as in "`x`'s", which would otherwise pair with a later one as a quote
+      const afterWord = /[a-zA-Z0-9]/.test(text[i - 1] || '') || (text[i - 1] === '`' && positions[i - 1] === 1);
+      if (quote === "'" && afterWord && /[a-zA-Z0-9]/.test(text[i + 1] || '')) continue;
 
       found.push(i);
     }

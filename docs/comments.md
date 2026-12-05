@@ -55,6 +55,7 @@ A line is broken at the most natural clause boundary that keeps the first part w
 In order of preference: at the end of a sentence, after `;`, after `:` or a spaced dash, before a conjunction such as `, so`, `, and`, `, but` or `, which`, and after any other `,`.
 A full stop closing an abbreviation or an initial, such as `e.g.`, `etc.` or `J.`, does not end a sentence.
 The colon of a key and value, such as `enabled: false`, is not a boundary.
+A comma opening a short aside of three words at most, such as `, if narrow,`, is not a boundary.
 A break never falls inside backticks, double quotes, parentheses, an angle bracket tag, or an inline element such as `<c>...</c>`.
 
 Continuation lines keep the prefix of the comment.
